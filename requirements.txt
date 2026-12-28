@@ -1,0 +1,16 @@
+# Core
+torch>=2.0
+torchvision>=0.15
+numpy
+pillow
+jpegio
+pyyaml
+tqdm
+
+# Losses and metrics
+pytorch-msssim      # SSIM loss and metric
+lpips               # LPIPS (AlexNet)
+torchmetrics[image] # FID
+
+# Figures
+matplotlib
