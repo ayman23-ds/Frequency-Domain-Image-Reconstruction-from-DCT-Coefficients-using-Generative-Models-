@@ -212,8 +212,8 @@ With `--fid-real`, FID is computed between 10,000 reconstructions of the validat
 ## Citation
 
 ```bibtex
-@mastersthesis{ahmed2026dctreconstruction,
-  author = {Ibrahim Ahmed},
+@mastersthesis{ayman2026dctreconstruction,
+  author = {Ahmed Ayman},
   title  = {Frequency-Domain Image Reconstruction from {DCT} Coefficients using Generative Models},
   school = {University of Pavia},
   year   = {2026},
