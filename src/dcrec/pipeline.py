@@ -59,6 +59,19 @@ class Reconstructor(nn.Module):
         self.idx_low_mid, self.idx_high = bands["low_mid"], bands["high"]
 
     # ------------------------------------------------------------------ Phase I
+    @staticmethod
+    @torch.no_grad()
+    def target(dc_s: torch.Tensor, ac_s: torch.Tensor) -> torch.Tensor:
+        """Ground-truth image x_bar, the inverse DCT of the true coefficients, in [0, 1]."""
+        rgb = idct_rgb(signed_exp(combine_dc_ac(dc_s, ac_s), None), clamp=False) / 255.0
+        return rgb.clamp(0, 1)
+
+    @staticmethod
+    @torch.no_grad()
+    def dc_only(dc_s: torch.Tensor) -> torch.Tensor:
+        """DC-only image (all AC coefficients set to zero), in [0, 1]."""
+        return idct_rgb(signed_exp(dc_s, None), clamp=True) / 255.0
+
     @torch.no_grad()
     def coarse(self, dc_s: torch.Tensor) -> torch.Tensor:
         """CVAE reconstruction with z = mu_p, as RGB in [0, 1]."""

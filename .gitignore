@@ -1,0 +1,20 @@
+# Data, checkpoints and outputs
+data/
+checkpoints/
+outputs/
+*.npy
+*.pt
+*.pth
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/

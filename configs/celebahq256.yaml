@@ -18,6 +18,7 @@ data:
     subsampling: "4:4:4"
     resize: bicubic
   num_workers: 4
+  eval_batch_size: 128          # validation and test batches (no gradients)
 
 paths:
   checkpoints: checkpoints/celebahq256
@@ -43,7 +44,9 @@ cvae:
   train:
     optimizer: adam
     lr: 1.0e-3
-    lr_schedule: plateau
+    weight_decay: 1.0e-5
+    lr_schedule: plateau          # on the validation loss
+    plateau: {factor: 0.5, patience: 7, threshold: 5.0e-4, cooldown: 1, min_lr: 1.0e-6}
     epochs: 60
     batch_size: 64
     precision: fp32
@@ -60,7 +63,9 @@ refiner:
   train:
     optimizer: adam
     lr: 2.0e-4
-    lr_schedule: warmup_plateau
+    weight_decay: 1.0e-5
+    lr_schedule: warmup_plateau   # plateau on the validation PSNR, after the warm-up
+    plateau: {factor: 0.5, patience: 3, min_lr: 1.0e-6}
     warmup_iters: 1000
     epochs: 30
     batch_size: 64
@@ -77,6 +82,8 @@ diffusion:
   channel_weights: {luma: 1.0, chroma: 0.5}
   residual_sigma_min: 0.1
   ema_decay: 0.9999
+  val_batches: 10               # fixed validation subset: 10 x eval_batch_size = 1,280 images
+  diverge_ratio: 1.15           # stop when the validation loss exceeds 1.15 x the best
   bands:                        # l = u + v
     low_max: 2                  # low:  l <= 2  (5 positions)
     mid_max: 6                  # mid:  3..6    (22 positions); high: l >= 7 (36 positions)
@@ -91,7 +98,10 @@ diffusion:
     train:
       optimizer: adamw
       lr: 2.0e-4
+      weight_decay: 0.0
       lr_schedule: warmup
+      warmup_iters: 1000
+      rewarmup_iters: 500         # after resuming
       epochs: 80
       batch_size: 64
       precision: bf16
@@ -109,7 +119,10 @@ diffusion:
     train:
       optimizer: adamw
       lr: 2.0e-4
+      weight_decay: 0.0
       lr_schedule: warmup
+      warmup_iters: 1000
+      rewarmup_iters: 500         # after resuming
       epochs: 45
       batch_size: 64
       precision: bf16

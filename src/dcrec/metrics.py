@@ -10,6 +10,8 @@ All functions take RGB images in [0, 1] of shape [B, 3, H, W].
 
 from __future__ import annotations
 
+import os
+
 import torch
 import torch.nn as nn
 from pytorch_msssim import ssim
@@ -33,7 +35,12 @@ class LPIPS(nn.Module):
         super().__init__()
         import lpips
 
-        self.net = lpips.LPIPS(net="alex", verbose=False).eval()
+        # The linear-layer weights shipped with lpips use the legacy torch format,
+        # which torch.load refuses by default since PyTorch 2.6, so they are loaded here.
+        self.net = lpips.LPIPS(net="alex", pretrained=False, verbose=False)
+        path = os.path.join(os.path.dirname(lpips.__file__), "weights", "v0.1", "alex.pth")
+        self.net.load_state_dict(torch.load(path, map_location="cpu", weights_only=False), strict=False)
+        self.net.eval()
         for p in self.net.parameters():
             p.requires_grad = False
 
@@ -68,13 +75,25 @@ class FID:
         self.metric.reset()
 
 
-def blockiness(images: torch.Tensor, block: int = 8) -> float:
-    """Ratio of the mean absolute difference between neighboring pixels across block
-    boundaries to the one inside blocks, over a batch of images."""
+def blockiness_sums(images: torch.Tensor, block: int = 8) -> torch.Tensor:
+    """Sums and counts of the absolute neighbor differences across block boundaries and
+    inside blocks: [boundary_sum, boundary_count, interior_sum, interior_count]."""
     d_x = (images[..., :, 1:] - images[..., :, :-1]).abs()
     d_y = (images[..., 1:, :] - images[..., :-1, :]).abs()
     col = torch.arange(images.shape[-1] - 1, device=images.device) % block == block - 1
     row = torch.arange(images.shape[-2] - 1, device=images.device) % block == block - 1
-    boundary = torch.cat([d_x[..., :, col].flatten(), d_y[..., row, :].flatten()]).mean()
-    interior = torch.cat([d_x[..., :, ~col].flatten(), d_y[..., ~row, :].flatten()]).mean()
-    return (boundary / interior.clamp_min(1e-8)).item()
+    boundary = torch.cat([d_x[..., :, col].flatten(), d_y[..., row, :].flatten()]).double()
+    interior = torch.cat([d_x[..., :, ~col].flatten(), d_y[..., ~row, :].flatten()]).double()
+    return torch.stack([boundary.sum(), torch.tensor(boundary.numel(), dtype=torch.float64, device=images.device),
+                        interior.sum(), torch.tensor(interior.numel(), dtype=torch.float64, device=images.device)])
+
+
+def blockiness(images: torch.Tensor, block: int = 8) -> float:
+    """Ratio of the mean absolute difference between neighboring pixels across block
+    boundaries to the one inside blocks, over a batch of images."""
+    return blockiness_from_sums(blockiness_sums(images, block))
+
+
+def blockiness_from_sums(sums: torch.Tensor) -> float:
+    b_sum, b_cnt, i_sum, i_cnt = sums.tolist()
+    return (b_sum / b_cnt) / max(i_sum / i_cnt, 1e-8)
