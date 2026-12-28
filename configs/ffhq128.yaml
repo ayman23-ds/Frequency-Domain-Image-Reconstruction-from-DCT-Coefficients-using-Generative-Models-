@@ -1,7 +1,6 @@
 # FFHQ 128x128: lower-resolution setting.
 # At 128x128 the DC grid is 16x16 and the CVAE encoders use one downsampling stage,
 # so the latent keeps the same 8x8 size (Section 4.1.3). The other components are unchanged.
-# Values marked TODO are not stated in the thesis: check them against the code.
 
 experiment: ffhq128
 seed: 0
@@ -44,7 +43,7 @@ cvae:
     optimizer: adam
     lr: 1.0e-3
     lr_schedule: plateau
-    epochs: 60                  # TODO: check
+    epochs: 60
     batch_size: 64
     precision: fp32
     grad_clip: 1.0
@@ -62,7 +61,7 @@ refiner:
     lr: 2.0e-4
     lr_schedule: warmup_plateau
     warmup_iters: 1000
-    epochs: 15                  # TODO: check
+    epochs: 15
     batch_size: 64
     precision: bf16
     grad_clip: 1.0
@@ -86,13 +85,13 @@ diffusion:
     base_channels: 192
     channel_mult: [1, 2, 2, 2]
     res_blocks_per_level: 2
-    attention_resolutions: [16, 8, 4]   # TODO: check for the 16x16 grid
+    attention_resolutions: [16, 8, 4]
     cond_dropout: 0.1
     train:
       optimizer: adamw
       lr: 2.0e-4
       lr_schedule: warmup
-      epochs: 40                # TODO: check
+      epochs: 40
       batch_size: 64
       precision: bf16
       grad_clip: 1.0
@@ -103,14 +102,14 @@ diffusion:
     base_channels: 128
     channel_mult: [1, 2, 2, 2]
     res_blocks_per_level: 2
-    attention_resolutions: [8, 4]       # TODO: check for the 16x16 grid
+    attention_resolutions: [8, 4]
     cond_dropout: 0.0           # final model sampled with g2 = 1
     cond_noise_sigma: 0.1       # noise on the true low+mid residual during training
     train:
       optimizer: adamw
       lr: 2.0e-4
       lr_schedule: warmup
-      epochs: 20                # TODO: check
+      epochs: 20
       batch_size: 64
       precision: bf16
       grad_clip: 1.0
