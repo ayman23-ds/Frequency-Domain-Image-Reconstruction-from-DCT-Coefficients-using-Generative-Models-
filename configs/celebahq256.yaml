@@ -1,0 +1,125 @@
+# CelebA-HQ 256x256: second dataset.
+# Same settings as FFHQ 256x256, except the data splits and the number of epochs (Section 4.1.4).
+# The CelebA-HQ images are distributed as JPEG files, so the ground truth
+# already contains mild compression artifacts.
+
+experiment: celebahq256
+seed: 0
+
+data:
+  dataset: celebahq
+  root: data/celebahq256            # extracted DCT coefficients (int16 arrays)
+  resolution: 256
+  block_size: 8
+  dc_grid: 32                   # resolution / block_size
+  splits: {train: 25000, val: 2500, test: 2500}
+  jpeg:
+    quality: 100
+    subsampling: "4:4:4"
+    resize: bicubic
+  num_workers: 4
+
+paths:
+  checkpoints: checkpoints/celebahq256
+  stats: checkpoints/celebahq256/stats   # residual and condition statistics (train set only)
+  outputs: outputs/celebahq256
+
+# ---------------- Phase I ----------------
+cvae:
+  encoder_downsample: 2         # 32x32 -> 8x8
+  feature_channels: 256
+  latent_channels: 64           # latent: 8x8x64
+  cond_compressed_channels: 16
+  cond_dropout: 0.15
+  loss:
+    lambda_sp: 0.1
+    lambda_vgg: 0.2
+    lambda_ssim: 0.1
+    lambda_pm: 0.3
+  kl:
+    beta_max: 2.0e-4
+    warmup_epochs: 5
+    free_bits: 0.05
+  train:
+    optimizer: adam
+    lr: 1.0e-3
+    lr_schedule: plateau
+    epochs: 60
+    batch_size: 64
+    precision: fp32
+    grad_clip: 1.0
+    checkpoint: last_epoch
+
+refiner:
+  channels: [64, 128, 256]
+  res_blocks_per_level: 2
+  loss:
+    lambda_vgg: 0.1
+    lambda_ssim: 0.1
+    lambda_grad: 1.0
+  train:
+    optimizer: adam
+    lr: 2.0e-4
+    lr_schedule: warmup_plateau
+    warmup_iters: 1000
+    epochs: 30
+    batch_size: 64
+    precision: bf16
+    grad_clip: 1.0
+    checkpoint: best_val_psnr
+
+# ---------------- Phase II ----------------
+diffusion:
+  timesteps: 1000
+  schedule: cosine
+  prediction: v
+  min_snr_gamma: 5
+  channel_weights: {luma: 1.0, chroma: 0.5}
+  residual_sigma_min: 0.1
+  ema_decay: 0.9999
+  bands:                        # l = u + v
+    low_max: 2                  # low:  l <= 2  (5 positions)
+    mid_max: 6                  # mid:  3..6    (22 positions); high: l >= 7 (36 positions)
+  stage1:
+    bands: [low, mid]
+    out_channels: 81
+    base_channels: 192
+    channel_mult: [1, 2, 2, 2]
+    res_blocks_per_level: 2
+    attention_resolutions: [16, 8, 4]
+    cond_dropout: 0.1
+    train:
+      optimizer: adamw
+      lr: 2.0e-4
+      lr_schedule: warmup
+      epochs: 80
+      batch_size: 64
+      precision: bf16
+      grad_clip: 1.0
+      checkpoint: best_val_vmse_ema
+  stage2:
+    bands: [high]
+    out_channels: 108
+    base_channels: 128
+    channel_mult: [1, 2, 2, 2]
+    res_blocks_per_level: 2
+    attention_resolutions: [8, 4]
+    cond_dropout: 0.0           # final model sampled with g2 = 1
+    cond_noise_sigma: 0.1       # noise on the true low+mid residual during training
+    train:
+      optimizer: adamw
+      lr: 2.0e-4
+      lr_schedule: warmup
+      epochs: 45
+      batch_size: 64
+      precision: bf16
+      grad_clip: 1.0
+      checkpoint: best_val_vmse_ema
+
+inference:
+  sampler: ddim
+  steps: 50
+  clip_x0: 6.0
+  guidance: {stage1: 2.0, stage2: 1.0}
+  band_weights: {low: 0.5, mid: 0.5, high: 0.5}
+  reimpose_dc: true
