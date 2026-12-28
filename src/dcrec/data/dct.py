@@ -178,13 +178,19 @@ def ycbcr_to_rgb(ycc: torch.Tensor) -> torch.Tensor:
 
 
 def idct_rgb(full: torch.Tensor, clamp: bool = True) -> torch.Tensor:
-    """Unscaled coefficients [B, 192, H, W] (or a DC map [B, 3, H, W]) -> RGB in [0, 255]."""
+    """Unscaled coefficients [B, 192, H, W] (or a DC map [B, 3, H, W]) -> RGB in [0, 255].
+
+    With clamp=True, Y, Cb and Cr are clamped to [0, 255] before the color
+    conversion and RGB is clamped after it, as a JPEG decoder does.
+    """
     if full.shape[1] == N_COMPONENTS:
         full = dc_only_full(full)
     if full.shape[1] != FULL_CHANNELS:
         raise ValueError(f"expected 3 or 192 channels, got {full.shape[1]}")
     s = BLOCK * BLOCK
     ycc = torch.cat([block_idct_component(full[:, s * c:s * (c + 1)]) for c in range(N_COMPONENTS)], dim=1)
+    if clamp:
+        ycc = ycc.clamp(0.0, 255.0)
     rgb = ycbcr_to_rgb(ycc)
     return rgb.clamp(0.0, 255.0) if clamp else rgb
 

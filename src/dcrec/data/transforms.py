@@ -80,12 +80,17 @@ class ChannelStats:
         return {"mean": self.mean.cpu(), "std": self.std.cpu(), "std_min": self.std_min}
 
     @classmethod
-    def from_state_dict(cls, state: dict) -> "ChannelStats":
-        return cls(state["mean"], state["std"], state.get("std_min", 0.0))
+    def from_state_dict(cls, state: dict, std_min: float | None = None) -> "ChannelStats":
+        """Also reads the files of the original experiments (keys ``res_mean`` / ``res_std``)."""
+        mean = state["mean"] if "mean" in state else state["res_mean"]
+        std = state["std"] if "std" in state else state["res_std"]
+        if std_min is None:
+            std_min = state.get("std_min", 0.0)
+        return cls(mean, std, std_min)
 
     def save(self, path: str) -> None:
         torch.save(self.state_dict(), path)
 
     @classmethod
-    def load(cls, path: str) -> "ChannelStats":
-        return cls.from_state_dict(torch.load(path, map_location="cpu"))
+    def load(cls, path: str, std_min: float | None = None) -> "ChannelStats":
+        return cls.from_state_dict(torch.load(path, map_location="cpu"), std_min)
