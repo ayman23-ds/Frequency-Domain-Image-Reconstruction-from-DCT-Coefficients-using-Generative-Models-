@@ -85,7 +85,7 @@ diffusion:
     base_channels: 192
     channel_mult: [1, 2, 2, 2]
     res_blocks_per_level: 2
-    attention_resolutions: [16, 8, 4]
+    attention_resolutions: [8, 4, 2]   # levels 16, 8, 4, 2 on the 16x16 grid
     cond_dropout: 0.1
     train:
       optimizer: adamw
@@ -102,7 +102,7 @@ diffusion:
     base_channels: 128
     channel_mult: [1, 2, 2, 2]
     res_blocks_per_level: 2
-    attention_resolutions: [8, 4]
+    attention_resolutions: [4, 2]
     cond_dropout: 0.0           # final model sampled with g2 = 1
     cond_noise_sigma: 0.1       # noise on the true low+mid residual during training
     train:
