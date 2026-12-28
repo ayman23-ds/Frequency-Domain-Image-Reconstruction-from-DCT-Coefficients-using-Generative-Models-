@@ -2,6 +2,8 @@
 
 Code of the MSc thesis *Frequency-Domain Image Reconstruction from DCT Coefficients using Generative Models* (University of Pavia, 2026).
 
+📄 **[Full thesis (PDF)](https://drive.google.com/file/d/1AyzdlpLwHCvDvzD9SmHF9UAKnmdf2_j8/view?usp=sharing)**
+
 The discrete cosine transform (DCT) represents each 8 × 8 block of a JPEG image by 64 frequency coefficients. The DC coefficient describes only the mean intensity of the block. This project reconstructs face images from their **DC coefficients alone**, a setting in which 63 of the 64 coefficients of every block are missing. Many images share the same DC coefficients, so the problem is ill-posed:
 
 - the low-frequency AC coefficients can be partly estimated from the DC map;
@@ -224,6 +226,7 @@ Supervisor: Prof. Claudio Cusano. Co-supervisor: Dr. Greta Cabassa.
   title  = {Frequency-Domain Image Reconstruction from {DCT} Coefficients using Generative Models},
   school = {University of Pavia},
   year   = {2026},
+  url    = {https://drive.google.com/file/d/1AyzdlpLwHCvDvzD9SmHF9UAKnmdf2_j8/view?usp=sharing},
   note   = {Supervisor: Prof. Claudio Cusano, co-supervisor: Dr. Greta Cabassa}
 }
 ```
