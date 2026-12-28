@@ -209,6 +209,13 @@ The first command reports PSNR, SSIM, LPIPS (AlexNet) and blockiness on the test
 
 With `--fid-real`, FID is computed between 10,000 reconstructions of the validation and test splits and 10,000 randomly chosen training images.
 
+## Author
+
+**Ahmed Ayman** · [LinkedIn](https://www.linkedin.com/in/ahmed-ayman-b69219354/)
+
+MSc in Computer Engineering (Machine Learning and Data Science), University of Pavia.
+Supervisor: Prof. Claudio Cusano. Co-supervisor: Dr. Greta Cabassa.
+
 ## Citation
 
 ```bibtex
